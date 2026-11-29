@@ -31,6 +31,9 @@ textarea{width:100%;min-height:110px;border:1px solid var(--bd);border-radius:10
 .q{background:var(--card);border:1px solid var(--bd);border-radius:10px;margin:8px 0;padding:10px}
 .q .h{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pw{position:relative;height:84px;border:1px dashed var(--bd);border-radius:8px;margin:8px 0}
+.q,.q .h,.row,.pw,.pad{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.q .ti,textarea,input.in{-webkit-user-select:text;user-select:text}
+.pad{touch-action:none}.pw{touch-action:none;height:110px}
 .q .ti{width:100%}.q .ra{margin-top:8px}
 .hid{color:transparent!important;background:var(--bd);user-select:none}
 label{font-size:14px;color:var(--sub);display:flex;gap:5px;align-items:center}
@@ -141,7 +144,8 @@ allW=parse($('#inp').value);ln=nm;lists[ln]=allW;persist();fillLists();stop();se
 function mkPad(c){const x=c.getContext('2d');let d=0,ok=0;
 function fit(){const r=c.getBoundingClientRect();c.width=Math.max(10,r.width*2);c.height=Math.max(10,r.height*2);x.lineWidth=5;x.lineCap=x.lineJoin='round';x.strokeStyle='#2563eb';ok=1}
 const P=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
-c.onpointerdown=e=>{if(!ok)fit();d=1;c.setPointerCapture(e.pointerId);const[a,b]=P(e);x.beginPath();x.moveTo(a,b);x.lineTo(a+.1,b);x.stroke();e.preventDefault()};
+c.oncontextmenu=e=>e.preventDefault();c.ondragstart=e=>e.preventDefault();c.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});c.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+c.onpointerdown=e=>{try{getSelection().removeAllRanges()}catch(_){}if(!ok)fit();d=1;c.setPointerCapture(e.pointerId);const[a,b]=P(e);x.beginPath();x.moveTo(a,b);x.lineTo(a+.1,b);x.stroke();e.preventDefault()};
 c.onpointermove=e=>{if(!d)return;const[a,b]=P(e);x.lineTo(a,b);x.stroke();x.beginPath();x.moveTo(a,b)};
 c.onpointerup=c.onpointercancel=()=>d=0;c.clr=()=>x.clearRect(0,0,c.width,c.height)}
 function initPads(){$$('#list .pad').forEach(mkPad)}
@@ -234,7 +238,7 @@ const nz=t=>t.toLowerCase().replace(/[^a-z가-힣0-9]/g,'');let T=[];
 function mk(src,all){if(!src.length){$('#tres').textContent='단어장에 단어가 없어요. 먼저 단어를 저장하세요.';return}
 const n=all?src.length:Math.max(1,Math.min(+$('#tn').value||10,src.length));T=src.slice().sort(()=>Math.random()-.5).slice(0,n).map(w=>({w,ok:null}));drawT()}
 function drawT(){const m=$('#tmode').value;
-$('#tq').innerHTML=T.map((q,i)=>'<div class="q" data-q="'+i+'"><div class="h"><b>'+(i+1)+'. '+(m=='ke'?esc(q.w.k||'(뜻 없음)'):m=='ek'?esc(q.w.e):'들려주는 단어를 쓰세요')+'</b>'+(m=='ke'?'':'<button class="b" data-sp>🔊</button>')+'</div><div class="pw"><canvas class="pad"></canvas></div><input class="in ti" placeholder="키보드로 입력 (선택)" autocapitalize="off" autocomplete="off" spellcheck="false"><div class="ra"></div></div>').join('');
+$('#tq').innerHTML=T.map((q,i)=>'<div class="q" data-q="'+i+'"><div class="h"><b>'+(i+1)+'. '+(m=='ke'?esc(q.w.k||'(뜻 없음)'):m=='ek'?esc(q.w.e):'들려주는 단어를 쓰세요')+'</b>'+(m=='ke'?'':'<button class="b" data-sp>🔊</button>')+'<button class="b" data-cl>지우기</button>'+'</div><div class="pw"><canvas class="pad"></canvas></div><input class="in ti" placeholder="키보드로 입력 (선택)" autocapitalize="off" autocomplete="off" spellcheck="false"><div class="ra"></div></div>').join('');
 $$('#tq .pad').forEach(mkPad);$('#tbar').hidden=false;$('#tgr').hidden=false;$('#twr').hidden=true;
 $('#tres').textContent=T.length+'문제예요. 다 쓰고 ‘채점하기’를 누르세요.'}
 function mark(el,q){el.querySelectorAll('[data-mk]').forEach(b=>b.classList.toggle('on',q.ok!==null&&(b.dataset.mk=='1')==q.ok))}
@@ -249,6 +253,7 @@ el.querySelector('.ra').innerHTML='정답 <b>'+esc(ans)+'</b> <span class="note"
 $('#tgr').hidden=true;sum()};
 $('#tq').onclick=e=>{const el=e.target.closest('.q');if(!el)return;const q=T[+el.dataset.q];
 if(e.target.closest('[data-sp]'))speak(q.w.e,'en-US');
+if(e.target.closest('[data-cl]')){const c=el.querySelector('.pad');c&&c.clr&&c.clr()}
 const b=e.target.closest('[data-mk]');if(b){q.ok=b.dataset.mk=='1';mark(el,q);sum()}};
 $('#twr').onclick=()=>mk(T.filter(q=>q.ok===false).map(q=>q.w),1);
 fillLists();
